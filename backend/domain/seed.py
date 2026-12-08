@@ -1,14 +1,20 @@
 from random import Random
 
+from domain.kiln import REFERENCE_CALIBRATION_GAP_MM, REFERENCE_TILE_CODE
+
 
 def seed(conn):
-    for code,name in (("TILE-J2","新砂檐口曲槽"),("TILE-K7","对照片")):
+    for code, name in (("TILE-J2", "新砂檐口曲槽"), ("TILE-K7", "对照片")):
         conn.execute(
             "INSERT INTO teaching_tiles(code,label,channel_count) VALUES (%s,%s,1) ON CONFLICT DO NOTHING",(code,name),
         )
+        calibration = REFERENCE_CALIBRATION_GAP_MM if code == REFERENCE_TILE_CODE else None
         conn.execute(
-            "INSERT INTO glaze_channels(tile_code,channel,groove_width_mm,target_gap_mm) "
-            "VALUES (%s,1,4,0.45) ON CONFLICT DO NOTHING",(code,),
+            "INSERT INTO glaze_channels(tile_code,channel,groove_width_mm,target_gap_mm,"
+            "calibration_gap_mm) VALUES (%s,1,4,0.45,%s) "
+            "ON CONFLICT (tile_code,channel) DO UPDATE SET "
+            "calibration_gap_mm = COALESCE(glaze_channels.calibration_gap_mm, EXCLUDED.calibration_gap_mm)",
+            (code, calibration),
         )
     rand=Random(72)
     for index in range(48):
